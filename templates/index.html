@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fonet Araştırma Veri Çıkarıcı</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="header">
+  <h1>Fonet Araştırma Veri Çıkarıcı</h1>
+  <span class="header-info" id="headerInfo">Dosya yüklenmedi</span>
+</header>
+
+<div class="main-layout">
+  <!-- LEFT: Filter Panel -->
+  <aside class="filter-panel" id="filterPanel">
+
+    <!-- Profile Section -->
+    <div class="profile-section">
+      <h3>Filtre Profilleri</h3>
+      <div class="input-row" style="margin-bottom:6px">
+        <input type="text" id="profileName" placeholder="Profil adı...">
+        <button class="btn btn-sm btn-primary" onclick="saveProfile()">Kaydet</button>
+      </div>
+      <div id="profileList"></div>
+    </div>
+
+    <!-- Date Filter -->
+    <div class="filter-section">
+      <h3>Tarih Aralığı</h3>
+      <div class="input-row">
+        <label>Min</label>
+        <input type="date" id="dateStart">
+      </div>
+      <div class="input-row" style="margin-top:4px">
+        <label>Max</label>
+        <input type="date" id="dateEnd">
+      </div>
+    </div>
+
+    <!-- Department Filter -->
+    <div class="filter-section">
+      <h3>Birim</h3>
+      <div class="quick-filters">
+        <button class="btn btn-sm btn-secondary" onclick="selectOnlyED()">Yalnızca Acil</button>
+        <button class="btn btn-sm btn-secondary" onclick="selectAllDepts()">Tümü</button>
+        <button class="btn btn-sm btn-secondary" onclick="clearDepts()">Temizle</button>
+      </div>
+      <div class="multi-select" id="deptSelect"></div>
+    </div>
+
+    <!-- ICD Filter -->
+    <div class="filter-section">
+      <h3>ICD-10 Kodu</h3>
+      <input type="text" id="icdFilter" placeholder="Örn: N20, R10, J06">
+      <input type="text" id="icdSearch" placeholder="Tanı ara... (örn: renal kolik)" style="margin-top:4px">
+      <div class="icd-search-results" id="icdSearchResults"></div>
+    </div>
+
+    <!-- Age Filter -->
+    <div class="filter-section">
+      <h3>Yaş</h3>
+      <div class="input-row">
+        <label>Min</label>
+        <input type="number" id="ageMin" min="0" max="150" placeholder="0">
+        <label>Max</label>
+        <input type="number" id="ageMax" min="0" max="150" placeholder="150">
+      </div>
+    </div>
+
+    <!-- Sex Filter -->
+    <div class="filter-section">
+      <h3>Cinsiyet</h3>
+      <div class="checkbox-group">
+        <label class="checkbox-label"><input type="checkbox" value="Erkek" class="sex-cb"> Erkek</label>
+        <label class="checkbox-label"><input type="checkbox" value="Kadın" class="sex-cb"> Kadın</label>
+      </div>
+    </div>
+
+    <!-- Triage Filter -->
+    <div class="filter-section">
+      <h3>Triaj</h3>
+      <div class="checkbox-group">
+        <label class="checkbox-label"><input type="checkbox" value="Kırmızı" class="triage-cb"> Kırmızı</label>
+        <label class="checkbox-label"><input type="checkbox" value="Sarı" class="triage-cb"> Sarı</label>
+        <label class="checkbox-label"><input type="checkbox" value="Yeşil" class="triage-cb"> Yeşil</label>
+        <label class="checkbox-label"><input type="checkbox" value="Boş" class="triage-cb"> Boş</label>
+      </div>
+    </div>
+
+    <!-- Patient Type -->
+    <div class="filter-section">
+      <h3>Hasta Türü</h3>
+      <div class="checkbox-group">
+        <label class="checkbox-label"><input type="checkbox" value="Ayaktan" class="ptype-cb"> Ayaktan</label>
+        <label class="checkbox-label"><input type="checkbox" value="Yatan" class="ptype-cb"> Yatan</label>
+        <label class="checkbox-label"><input type="checkbox" value="Günübirlik" class="ptype-cb"> Günübirlik</label>
+      </div>
+    </div>
+
+    <!-- Case Type -->
+    <div class="filter-section">
+      <h3>Vaka Türü</h3>
+      <div class="checkbox-group">
+        <label class="checkbox-label"><input type="checkbox" value="Acil" class="ctype-cb"> Acil</label>
+        <label class="checkbox-label"><input type="checkbox" value="Normal" class="ctype-cb"> Normal</label>
+        <label class="checkbox-label"><input type="checkbox" value="Adli Vaka" class="ctype-cb"> Adli Vaka</label>
+        <label class="checkbox-label"><input type="checkbox" value="Trafik Kazası" class="ctype-cb"> Trafik Kazası</label>
+        <label class="checkbox-label"><input type="checkbox" value="İş Kazası" class="ctype-cb"> İş Kazası</label>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="button-group">
+      <button class="btn btn-primary btn-block" onclick="applyFilters()">Filtrele</button>
+      <button class="btn btn-secondary btn-block" onclick="resetFilters()">Sıfırla</button>
+    </div>
+
+    <div class="shortcuts-hint">
+      <kbd>Ctrl</kbd>+<kbd>E</kbd> Dışa Aktar &nbsp; <kbd>Ctrl</kbd>+<kbd>R</kbd> Sıfırla
+    </div>
+
+  </aside>
+
+  <!-- RIGHT: Content -->
+  <main class="content-panel">
+
+    <!-- Upload Area -->
+    <div class="upload-area" id="uploadArea">
+      <h3>Fonet .xls dosyalarını sürükleyin veya tıklayın</h3>
+      <p>Birden fazla dosya seçebilirsiniz (örn. aylık dışa aktarımlar)</p>
+      <input type="file" id="fileInput" accept=".xls" multiple>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary-bar hidden" id="summaryBar">
+      <div class="summary-item">
+        <span class="label">Toplam Satır</span>
+        <span class="value" id="sumRows">-</span>
+      </div>
+      <div class="summary-item">
+        <span class="label">Dosya</span>
+        <span class="value" id="sumFiles">-</span>
+      </div>
+      <div class="summary-item">
+        <span class="label">Tarih Aralığı</span>
+        <span class="value" id="sumDates">-</span>
+      </div>
+      <div class="summary-item">
+        <span class="label">Mükerrer Silinen</span>
+        <span class="value" id="sumDupes">-</span>
+      </div>
+      <div class="summary-item">
+        <span class="label">Filtre Sonucu</span>
+        <span class="value" id="sumFiltered">-</span>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-section hidden" id="statsSection">
+      <h3>İstatistikler</h3>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h4>Yaş Ortalaması</h4>
+          <span class="stat-value" id="statAgeMean">-</span>
+          <div class="stat-detail">Medyan: <span id="statAgeMedian">-</span></div>
+        </div>
+        <div class="stat-card">
+          <h4>Cinsiyet Dağılımı</h4>
+          <div class="stat-detail" id="statSex">-</div>
+        </div>
+        <div class="stat-card" style="grid-column: span 2">
+          <h4>En Sık 10 Tanı</h4>
+          <ul class="diagnosis-list" id="statDiagnoses"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Preview Table -->
+    <div class="preview-section hidden" id="previewSection">
+      <div class="preview-header">
+        <h3>Önizleme <span style="font-weight:normal;color:var(--text-muted)">(ilk 20 satır, anonimleştirilmiş)</span></h3>
+        <div class="button-group">
+          <button class="btn btn-primary btn-sm" onclick="exportData('csv')">CSV İndir</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportData('xlsx')">XLSX İndir</button>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead id="previewHead"></thead>
+          <tbody id="previewBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

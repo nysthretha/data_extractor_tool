@@ -1,0 +1,6 @@
+venv/
+__pycache__/
+uploads/
+exports/
+*.pyc
+test_data.xls
